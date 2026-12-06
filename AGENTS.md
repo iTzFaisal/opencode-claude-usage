@@ -4,7 +4,7 @@ OpenCode V2 (2.4.x) **TUI plugin** that shows Claude subscription usage (5-hour 
 
 ## How it runs
 - There's no build step; the raw `.tsx` is what gets published. OpenCode loads `src/tui.tsx` directly through the `"./tui"` export in `package.json`, and it provides `@opencode/plugin/tui`, `solid-js` and `@opentui/*` at runtime. The local `node_modules` is only for type-checking.
-- Published to npm as `@itzfaisal/opencode-claude-usage`. The user's `~/.config/opencode/cli.json` (not `opencode.json`) loads the **npm package**, not this folder, so edits here have no effect there until they're published. To test local edits, temporarily set that `plugins` entry's `package` to this folder's absolute path, then switch it back. OpenCode caches npm plugins under `~/.cache/opencode/npm/`.
+- Published to npm as `@itzfaisal/opencode-claude-usage`. The user's `~/.config/opencode/cli.json` (not `opencode.json`) has one `plugins` entry whose `package` is either this folder's absolute path (local testing; edits reload automatically) or the npm name (edits have no effect until published). Check which before testing. OpenCode caches npm plugins under `~/.cache/opencode/npm/`.
 - Options set in that entry: `intervalSeconds` (minimum 60), `showReset`, `providers` (default `["claude-agent"]`). If you rename an option, update that entry and the README.
 - `cli.json` changes reload plugins automatically; otherwise use `/reload`. Look for load errors in `~/.local/share/opencode/log/opencode.log` (the `role=cli` lines, "plugin reconciliation completed ... plugins=N").
 
@@ -19,6 +19,7 @@ OpenCode V2 (2.4.x) **TUI plugin** that shows Claude subscription usage (5-hour 
 - The plugin API types are in `node_modules/@opencode/plugin/dist/tui/context.d.ts` (slots, `ui.model`, `data.*`, `keymap`, `theme`). Check them there rather than guessing.
 
 ## Gotchas
-- The usage endpoint `GET https://api.anthropic.com/api/oauth/usage` (header `anthropic-beta: oauth-2025-04-20`) is undocumented and rate limited. Keep the 30-second throttle in `refresh()`, and make no network calls while `isActive()` is false.
+- The usage endpoint `GET https://api.anthropic.com/api/oauth/usage` (header `anthropic-beta: oauth-2025-04-20`) is undocumented and rate limited, and returns 429 with `retry-after: 0`. `refresh()` coordinates all OpenCode windows through `~/.cache/opencode-claude-usage/usage.json`: at most one request per minute in total, and an exponential backoff after 429 (5 to 30 minutes). Don't bypass these. Make no network calls while `isActive()` is false. Don't spoof Claude Code's User-Agent to dodge the 429; the user decided against it on Terms of Service grounds.
+- Testing with `curl` against the endpoint uses up the same rate limit as the plugin. Don't do it casually.
 - The token is read from the macOS Keychain item `Claude Code-credentials`, falling back to `$CLAUDE_CONFIG_DIR` or `~/.claude/.credentials.json`. Never log it or show it in the UI.
 - Footer placement is deliberate: `append: "prompt.footer"` keeps the text at the right edge, so it doesn't shift when the built-in shell or background counts appear. The built-in `opencode.prompt.footer` draws counts, context, cost and the commands hint as one component, so you can't insert anything between them without disabling and reimplementing it. The user rejected that approach.

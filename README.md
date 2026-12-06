@@ -84,14 +84,13 @@ Remove the entry from `plugins` in `cli.json`.
 
 ## Refreshing
 
-Usage is fetched:
+The usage endpoint is rate limited, so the plugin is conservative:
 
-- when a matching provider's model is selected,
-- every `intervalSeconds` while it stays selected,
-- after each completed session run,
-- on demand with `/usage` (also in the command palette as "Refresh Claude usage"), which also shows a toast with the current numbers.
-
-Automatic refreshes run at most once every 30 seconds, because the endpoint is rate limited.
+- **One request for all windows.** The last result is shared through `~/.cache/opencode-claude-usage/usage.json` (or `$XDG_CACHE_HOME/opencode-claude-usage/`). Every OpenCode window shows it, and only one of them makes a request when it's due. The file holds usage numbers only, never your token.
+- **When it refreshes:** when a matching provider's model is selected and the shared result is older than `intervalSeconds`, every `intervalSeconds` while it stays selected, and after each completed session run if the result is more than a minute old.
+- **At most one request per minute**, across all windows. That includes `/usage`.
+- **Backs off after a 429.** It waits 5 minutes, then doubles the wait after each further 429, up to 30 minutes. A successful request resets this. The last numbers stay visible, marked `(stale)`.
+- **`/usage`** (also in the command palette as "Refresh Claude usage") refreshes if allowed and shows a toast with the current numbers, or with how long until it may retry.
 
 ## How it works
 
@@ -102,7 +101,7 @@ The plugin calls `GET https://api.anthropic.com/api/oauth/usage` with your OAuth
 - **Nothing shows:** check that the selected model's provider is listed in `providers`. Run `/plugins` to confirm the plugin loaded.
 - **`Claude usage: no Claude login found`:** log in with Claude Code (`claude`, then `/login`).
 - **`Claude usage: HTTP 401`:** the token has expired. Run Claude Code once to refresh it.
-- **`Claude usage: HTTP 429`:** you hit the rate limit. Raise `intervalSeconds`.
+- **`Claude usage: rate limited, retry in 5m`** or **`(stale)`**: Anthropic is rate-limiting the usage endpoint. The plugin waits and retries on its own. Other tools that poll the same endpoint, such as status lines, share the limit. If it keeps happening, raise `intervalSeconds`.
 - **Load errors:** look at the `role=cli` lines in `~/.local/share/opencode/log/opencode.log`.
 
 ## Development
