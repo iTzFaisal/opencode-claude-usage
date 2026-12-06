@@ -20,8 +20,42 @@ An [OpenCode](https://opencode.ai) V2 TUI plugin that shows your Claude subscrip
 
 ## Install
 
-1. Clone this repository somewhere permanent.
-2. Add it to `plugins` in `~/.config/opencode/cli.json` (the TUI config, not `opencode.json`):
+Plugins are configured in `~/.config/opencode/cli.json` (the TUI config, not `opencode.json`). OpenCode reloads plugins when that file changes. If it doesn't, run `/reload` or restart OpenCode.
+
+### Option 1: from npm (recommended)
+
+Add the package to `plugins`. OpenCode installs it from npm for you:
+
+```json
+{
+  "plugins": ["@itzfaisal/opencode-claude-usage"]
+}
+```
+
+To set options, use the object form:
+
+```json
+{
+  "plugins": [
+    {
+      "package": "@itzfaisal/opencode-claude-usage",
+      "options": { "intervalSeconds": 180, "showReset": true, "providers": ["claude-agent"] }
+    }
+  ]
+}
+```
+
+Package page: <https://www.npmjs.com/package/@itzfaisal/opencode-claude-usage>
+
+### Option 2: from source
+
+1. Clone the repository somewhere permanent:
+
+   ```sh
+   git clone https://github.com/iTzFaisal/opencode-claude-usage.git
+   ```
+
+2. Add the absolute path of the clone to `plugins`:
 
    ```json
    {
@@ -34,9 +68,11 @@ An [OpenCode](https://opencode.ai) V2 TUI plugin that shows your Claude subscrip
    }
    ```
 
-3. OpenCode reloads plugins when `cli.json` changes. If it doesn't, run `/reload` or restart OpenCode.
-
 There's no build step. OpenCode loads `src/tui.tsx` directly through the `./tui` export in `package.json`. If you move the folder, update the path in `cli.json`.
+
+### Uninstall
+
+Remove the entry from `plugins` in `cli.json`.
 
 ## Options
 
@@ -77,3 +113,16 @@ npx tsc -p .     # type-check (noEmit)
 ```
 
 After editing `src/tui.tsx`, run `/reload` in OpenCode. The UI uses OpenTUI Solid JSX (`<box>`, `<text>`), not React.
+
+To release a new version:
+
+```sh
+npx tsc -p .
+npm version patch   # or minor / major; commits and tags
+npm publish
+git push --follow-tags
+```
+
+## License
+
+MIT
