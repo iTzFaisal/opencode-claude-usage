@@ -1,0 +1,79 @@
+# opencode-claude-usage
+
+An [OpenCode](https://opencode.ai) V2 TUI plugin that shows your Claude subscription usage in the prompt footer:
+
+```
+… 42.1K (21%)  $0.00  ctrl+x p commands  5h 37% (2h14m) wk 12% (4d3h)
+```
+
+- **5h**: utilization of the rolling 5-hour window, with the time until it resets.
+- **wk**: utilization of the 7-day window, with the time until it resets.
+- The text is muted normally, turns to the warning colour at 70% or more, and to the error colour at 90% or more.
+- It only appears when the selected model comes from the Claude Agent provider (`claude-agent`). With any other provider it is hidden and makes no network calls.
+
+## Requirements
+
+- OpenCode V2 (2.4.x).
+- Logged in to a Claude subscription through Claude Code or the Claude Agent SDK. The plugin reuses that login:
+  - macOS: the Keychain item `Claude Code-credentials`.
+  - Otherwise: `$CLAUDE_CONFIG_DIR/.credentials.json`, or `~/.claude/.credentials.json` if that variable isn't set.
+
+## Install
+
+1. Clone this repository somewhere permanent.
+2. Add it to `plugins` in `~/.config/opencode/cli.json` (the TUI config, not `opencode.json`):
+
+   ```json
+   {
+     "plugins": [
+       {
+         "package": "/absolute/path/to/opencode-claude-usage",
+         "options": { "intervalSeconds": 180, "showReset": true, "providers": ["claude-agent"] }
+       }
+     ]
+   }
+   ```
+
+3. OpenCode reloads plugins when `cli.json` changes. If it doesn't, run `/reload` or restart OpenCode.
+
+There's no build step. OpenCode loads `src/tui.tsx` directly through the `./tui` export in `package.json`. If you move the folder, update the path in `cli.json`.
+
+## Options
+
+| Option            | Default            | Description                                                       |
+| ----------------- | ------------------ | ----------------------------------------------------------------- |
+| `intervalSeconds` | `180`              | How often usage is refreshed while active. The minimum is 60.     |
+| `showReset`       | `true`             | Show the time until each window resets.                           |
+| `providers`       | `["claude-agent"]` | The provider IDs that make the footer visible.                    |
+
+## Refreshing
+
+Usage is fetched:
+
+- when a matching provider's model is selected,
+- every `intervalSeconds` while it stays selected,
+- after each completed session run,
+- on demand with `/usage` (also in the command palette as "Refresh Claude usage"), which also shows a toast with the current numbers.
+
+Automatic refreshes run at most once every 30 seconds, because the endpoint is rate limited.
+
+## How it works
+
+The plugin calls `GET https://api.anthropic.com/api/oauth/usage` with your OAuth access token and the header `anthropic-beta: oauth-2025-04-20`. It reads `five_hour` and `seven_day` from the response. **This endpoint is undocumented and may change or stop working without notice.** The token stays on your machine and is only sent to `api.anthropic.com`.
+
+## Troubleshooting
+
+- **Nothing shows:** check that the selected model's provider is listed in `providers`. Run `/plugins` to confirm the plugin loaded.
+- **`Claude usage: no Claude login found`:** log in with Claude Code (`claude`, then `/login`).
+- **`Claude usage: HTTP 401`:** the token has expired. Run Claude Code once to refresh it.
+- **`Claude usage: HTTP 429`:** you hit the rate limit. Raise `intervalSeconds`.
+- **Load errors:** look at the `role=cli` lines in `~/.local/share/opencode/log/opencode.log`.
+
+## Development
+
+```sh
+npm install      # only needed for types
+npx tsc -p .     # type-check (noEmit)
+```
+
+After editing `src/tui.tsx`, run `/reload` in OpenCode. The UI uses OpenTUI Solid JSX (`<box>`, `<text>`), not React.
