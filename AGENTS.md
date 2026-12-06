@@ -3,9 +3,15 @@
 OpenCode V2 (2.4.x) **TUI plugin** that shows Claude subscription usage (5-hour and weekly %) in the prompt footer. The whole plugin is `src/tui.tsx`.
 
 ## How it runs
-- There's no build step. OpenCode loads `src/tui.tsx` directly through the `"./tui"` export in `package.json`, and it provides `@opencode/plugin/tui`, `solid-js` and `@opentui/*` at runtime. The local `node_modules` is only for type-checking.
-- It's installed as a local-path entry under `plugins` in `~/.config/opencode/cli.json`, not `opencode.json`. Options set there: `intervalSeconds` (minimum 60), `showReset`, `providers` (default `["claude-agent"]`). If you rename an option, update that entry too.
-- To pick up edits, use `/reload` in OpenCode or restart it. Look for load errors in `~/.local/share/opencode/log/opencode.log` (the `role=cli` lines).
+- There's no build step; the raw `.tsx` is what gets published. OpenCode loads `src/tui.tsx` directly through the `"./tui"` export in `package.json`, and it provides `@opencode/plugin/tui`, `solid-js` and `@opentui/*` at runtime. The local `node_modules` is only for type-checking.
+- Published to npm as `@itzfaisal/opencode-claude-usage`. The user's `~/.config/opencode/cli.json` (not `opencode.json`) loads the **npm package**, not this folder, so edits here have no effect there until they're published. To test local edits, temporarily set that `plugins` entry's `package` to this folder's absolute path, then switch it back. OpenCode caches npm plugins under `~/.cache/opencode/npm/`.
+- Options set in that entry: `intervalSeconds` (minimum 60), `showReset`, `providers` (default `["claude-agent"]`). If you rename an option, update that entry and the README.
+- `cli.json` changes reload plugins automatically; otherwise use `/reload`. Look for load errors in `~/.local/share/opencode/log/opencode.log` (the `role=cli` lines, "plugin reconciliation completed ... plugins=N").
+
+## Release
+- `npx tsc -p .`, then `npm version patch|minor|major` (commits and tags), then `npm publish`, then `git push --follow-tags`. `publishConfig.access` is already `public`.
+- Publishing requires 2FA: the user runs `npm publish --otp=<code>` or uses a granular token with 2FA bypass. Don't try to work around it.
+- `"files"` limits the tarball to `src`, `README.md` and `LICENSE`. Check with `npm pack --dry-run`.
 
 ## Verify
 - `npx tsc -p .` type-checks only (`noEmit`). There are no tests or linter.
