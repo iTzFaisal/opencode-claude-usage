@@ -1,6 +1,6 @@
 /** @jsxImportSource @opentui/solid */
 import { Plugin } from "@opencode/plugin/tui"
-import { createSignal } from "solid-js"
+import { Show, createEffect, createSignal } from "solid-js"
 import { execFile } from "node:child_process"
 import { readFile } from "node:fs/promises"
 import { homedir } from "node:os"
@@ -61,6 +61,13 @@ export default Plugin.define({
     const opts = context.options ?? {}
     const intervalMs = Math.max(60, Number(opts.intervalSeconds ?? 180)) * 1000
     const showReset = opts.showReset !== false
+    const providers: string[] = Array.isArray(opts.providers) ? opts.providers.map(String) : ["claude-agent"]
+
+    // Only active while the prompt's selected model comes from a Claude Agent provider. Reactive.
+    const isActive = () => {
+      const id = context.ui.model.current()?.providerID
+      return id !== undefined && providers.includes(id)
+    }
 
     const [usage, setUsage] = createSignal<Usage>()
     const [error, setError] = createSignal<string>()
@@ -82,9 +89,9 @@ export default Plugin.define({
       }
     }
 
-    refresh(true)
-    const timer = setInterval(() => refresh(true), intervalMs)
-    const stopEvents = context.data.on("session.execution.succeeded", () => refresh())
+    // No network calls at all while another provider is selected.
+    const timer = setInterval(() => isActive() && refresh(true), intervalMs)
+    const stopEvents = context.data.on("session.execution.succeeded", () => isActive() && refresh())
 
     const color = (pct: number | null | undefined) =>
       pct == null
@@ -106,20 +113,31 @@ export default Plugin.define({
       )
     }
 
-    const Status = () => (
-      <box flexDirection="row" gap={1}>
-        {error() && !usage() ? (
-          <text fg={context.theme.text.muted}>Claude usage: {error()}</text>
-        ) : (
-          <>
-            <Part label="5h" win={() => usage()?.five_hour} />
-            <Part label="wk" win={() => usage()?.seven_day} />
-          </>
-        )}
-      </box>
-    )
+    const Status = () => {
+      // Fetch as soon as a Claude Agent model gets selected (throttled to once per 30s).
+      createEffect(() => {
+        if (isActive()) refresh()
+      })
+      return (
+        <Show when={isActive()}>
+          <box flexDirection="row" gap={1} flexShrink={0}>
+            {error() && !usage() ? (
+              <text fg={context.theme.text.muted}>Claude usage: {error()}</text>
+            ) : (
+              <>
+                <Part label="5h" win={() => usage()?.five_hour} />
+                <Part label="wk" win={() => usage()?.seven_day} />
+              </>
+            )}
+          </box>
+        </Show>
+      )
+    }
 
-    const slot = context.ui.slot({ append: "prompt.footer.status", render: () => <Status /> })
+    // Appended to "prompt.footer" (not ".status") so it is the last item on the footer row:
+    // the built-in scripts/subagents/shells counts and context info render to its left,
+    // and this text stays anchored at the right edge instead of shifting as they appear.
+    const slot = context.ui.slot({ append: "prompt.footer", render: () => <Status /> })
 
     context.keymap.layer(() => ({
       mode: "global",
