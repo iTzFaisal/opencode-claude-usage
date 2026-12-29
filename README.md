@@ -3,11 +3,12 @@
 An [OpenCode](https://opencode.ai) V2 TUI plugin that shows your Claude subscription usage in the prompt footer:
 
 ```
-… 42.1K (21%)  $0.00  ctrl+x p commands  5h 37% (2h14m) wk 12% (4d3h)
+… 42.1K (21%)  ctrl+x p commands  5h 37% (2h14m) wk 12% (4d3h)
 ```
 
 - **5h**: utilization of the rolling 5-hour window, with the time until it resets.
 - **wk**: utilization of the 7-day window, with the time until it resets.
+- **No dollar amounts**: Your Claude plan is a subscription, so while a matching provider is selected the session cost and the subagent `sub` cost are hidden. The rest of OpenCode's footer is unchanged. OpenCode uses the same number elsewhere, so the cost in the session sidebar and next to subagents is hidden too. The amounts return when you select another provider. Set `hideCost` to `false` to always show them.
 - The text is muted normally, turns to the warning colour at 70% or more, and to the error colour at 90% or more.
 - It only appears when the selected model comes from the Claude Agent provider (`claude-agent`). With any other provider it is hidden and makes no network calls.
 
@@ -39,7 +40,7 @@ To set options, use the object form:
   "plugins": [
     {
       "package": "@itzfaisal/opencode-claude-usage",
-      "options": { "intervalSeconds": 180, "showReset": true, "providers": ["claude-agent"] }
+      "options": { "intervalSeconds": 180, "showReset": true, "hideCost": true, "providers": ["claude-agent"] }
     }
   ]
 }
@@ -62,7 +63,7 @@ Package page: <https://www.npmjs.com/package/@itzfaisal/opencode-claude-usage>
      "plugins": [
        {
          "package": "/absolute/path/to/opencode-claude-usage",
-         "options": { "intervalSeconds": 180, "showReset": true, "providers": ["claude-agent"] }
+         "options": { "intervalSeconds": 180, "showReset": true, "hideCost": true, "providers": ["claude-agent"] }
        }
      ]
    }
@@ -80,6 +81,7 @@ Remove the entry from `plugins` in `cli.json`.
 | ----------------- | ------------------ | ----------------------------------------------------------------- |
 | `intervalSeconds` | `180`              | How often usage is refreshed while active. The minimum is 60.     |
 | `showReset`       | `true`             | Show the time until each window resets.                           |
+| `hideCost`        | `true`             | Hide OpenCode's dollar amounts while active.                      |
 | `providers`       | `["claude-agent"]` | The provider IDs that make the footer visible.                    |
 
 ## Refreshing

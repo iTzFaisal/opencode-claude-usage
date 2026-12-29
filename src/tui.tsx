@@ -114,12 +114,30 @@ export default Plugin.define({
     const opts = context.options ?? {}
     const intervalMs = Math.max(60, Number(opts.intervalSeconds ?? 180)) * 1000
     const showReset = opts.showReset !== false
+    const hideCost = opts.hideCost !== false
     const providers: string[] = Array.isArray(opts.providers) ? opts.providers.map(String) : ["claude-agent"]
 
     // Only active while the prompt's selected model comes from a Claude Agent provider. Reactive.
     const isActive = () => {
       const id = context.ui.model.current()?.providerID
       return id !== undefined && providers.includes(id)
+    }
+
+    // OpenCode has no setting to hide the dollar amounts in its built-in footer. Both of them (session
+    // cost and subagent "sub" cost) come from `data.session.cost()` and are omitted when it returns 0,
+    // so report 0 while active and leave the rest of the footer untouched. `isActive()` is reactive, so
+    // the amounts come back when another provider is selected. This wraps an object shared with the
+    // host, which is not a documented extension point: if it stops working, the amounts just reappear.
+    const session = context.data.session as { cost: (sessionID: string) => number }
+    const originalCost = session.cost
+    let masking = hideCost
+    const maskedCost = (sessionID: string) => (masking && isActive() ? 0 : originalCost(sessionID))
+    if (hideCost) {
+      try {
+        session.cost = maskedCost
+      } catch {
+        // Read-only in this OpenCode version: keep showing the amounts.
+      }
     }
 
     const [usage, setUsage] = createSignal<Usage>()
@@ -270,6 +288,9 @@ export default Plugin.define({
       clearInterval(timer)
       stopEvents()
       if (typeof slot === "function") slot()
+      // Another plugin may have wrapped our function since, so switch it off even if we can't unwrap it.
+      masking = false
+      if (session.cost === maskedCost) session.cost = originalCost
     }
   },
 })

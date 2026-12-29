@@ -5,7 +5,7 @@ OpenCode V2 (2.4.x) **TUI plugin** that shows Claude subscription usage (5-hour 
 ## How it runs
 - There's no build step; the raw `.tsx` is what gets published. OpenCode loads `src/tui.tsx` directly through the `"./tui"` export in `package.json`, and it provides `@opencode/plugin/tui`, `solid-js` and `@opentui/*` at runtime. The local `node_modules` is only for type-checking.
 - Published to npm as `@itzfaisal/opencode-claude-usage`. The user's `~/.config/opencode/cli.json` (not `opencode.json`) has one `plugins` entry whose `package` is either this folder's absolute path (local testing; edits reload automatically) or the npm name (edits have no effect until published). Check which before testing. OpenCode caches npm plugins under `~/.cache/opencode/npm/`.
-- Options set in that entry: `intervalSeconds` (minimum 60), `showReset`, `providers` (default `["claude-agent"]`). If you rename an option, update that entry and the README.
+- Options set in that entry: `intervalSeconds` (minimum 60), `showReset`, `hideCost` (default `true`), `providers` (default `["claude-agent"]`). If you rename an option, update that entry and the README.
 - `cli.json` changes reload plugins automatically; otherwise use `/reload`. Look for load errors in `~/.local/share/opencode/log/opencode.log` (the `role=cli` lines, "plugin reconciliation completed ... plugins=N").
 
 ## Release
@@ -23,3 +23,4 @@ OpenCode V2 (2.4.x) **TUI plugin** that shows Claude subscription usage (5-hour 
 - Testing with `curl` against the endpoint uses up the same rate limit as the plugin. Don't do it casually.
 - The token is read from the macOS Keychain item `Claude Code-credentials`, falling back to `$CLAUDE_CONFIG_DIR` or `~/.claude/.credentials.json`. Never log it or show it in the UI.
 - Footer placement is deliberate: `append: "prompt.footer"` keeps the text at the right edge, so it doesn't shift when the built-in shell or background counts appear. The built-in `opencode.prompt.footer` draws counts, context, cost and the commands hint as one component, so you can't insert anything between them without disabling and reimplementing it. The user rejected that approach.
+- `hideCost` wraps the host's shared `context.data.session.cost()` so it returns 0 while `isActive()`; the built-in footer then omits both dollar amounts. Don't replace the `prompt.footer` slot to hide them: that also removes the spinner, interrupt hint, counts, shortcut hints and other plugins' items. The claude, codex and token-pass usage plugins all wrap the same function, so cleanup must switch the wrapper off as well as unwrap it.
