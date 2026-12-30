@@ -265,7 +265,7 @@ export default Plugin.define({
           title: "Refresh Claude usage",
           group: "Claude usage",
           palette: true,
-          slash: { name: "usage" },
+          slash: { name: "claude-usage" },
           run: async () => {
             // Manual refresh still honours the shared one-per-minute limit and any 429 backoff.
             const ran = await refresh(MIN_GAP_MS)

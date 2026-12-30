@@ -90,9 +90,9 @@ The usage endpoint is rate limited, so the plugin is conservative:
 
 - **One request for all windows.** The last result is shared through `~/.cache/opencode-claude-usage/usage.json` (or `$XDG_CACHE_HOME/opencode-claude-usage/`). Every OpenCode window shows it, and only one of them makes a request when it's due. The file holds usage numbers only, never your token.
 - **When it refreshes:** when a matching provider's model is selected and the shared result is older than `intervalSeconds`, every `intervalSeconds` while it stays selected, and after each completed session run if the result is more than a minute old.
-- **At most one request per minute**, across all windows. That includes `/usage`.
+- **At most one request per minute**, across all windows. That includes `/claude-usage`.
 - **Backs off after a 429.** It waits 5 minutes, then doubles the wait after each further 429, up to 30 minutes. A successful request resets this. The last numbers stay visible, marked `(stale)`.
-- **`/usage`** (also in the command palette as "Refresh Claude usage") refreshes if allowed and shows a toast with the current numbers, or with how long until it may retry.
+- **`/claude-usage`** (also in the command palette as "Refresh Claude usage") refreshes if allowed and shows a toast with the current numbers, or with how long until it may retry.
 
 ## How it works
 
